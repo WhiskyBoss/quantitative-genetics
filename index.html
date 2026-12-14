@@ -1,0 +1,178 @@
+<!DOCTYPE html><html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>數量遺傳學與 G 矩陣 Quantitative Genetics</title><style>
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,-apple-system,"Noto Sans TC",sans-serif;background:#0d0a1f;color:#ece9ff;line-height:1.55}
+header{padding:28px 18px 10px;max-width:1120px;margin:auto}h1{margin:0;font-size:clamp(26px,5vw,44px)}.sub{color:#b7a8ff}
+main{max-width:1120px;margin:auto;padding:14px;display:grid;grid-template-columns:340px 1fr;gap:14px}@media(max-width:840px){main{grid-template-columns:1fr}}
+.card{background:#181233;border:1px solid #3a2d75;border-radius:16px;padding:16px;margin-bottom:14px}
+label{display:block;margin:10px 0 3px;font-size:14px;color:#d6cfff}input[type=range]{width:100%}
+button{background:#7a5cff;color:#fff;border:0;border-radius:10px;padding:9px 12px;margin:4px 3px;cursor:pointer;font-weight:700}
+button.alt{background:#241a4d;color:#cfc4ff;border:1px solid #7a5cff}canvas{width:100%;height:auto;background:#100b28;border-radius:12px;display:block}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}@media(max-width:640px){.grid{grid-template-columns:1fr}}
+table{border-collapse:collapse;margin:8px 0}td,th{border:1px solid #3a2d75;padding:5px 10px;text-align:right}
+.big{font-size:20px;font-weight:800;color:#a78bff}.warn{color:#ffd479}.val{float:right;color:#a78bff;font-weight:700}
+footer{max-width:1120px;margin:auto;padding:18px;color:#9a8fc7;font-size:13px}code{background:#241a4d;padding:1px 5px;border-radius:5px}
+</style></head><body>
+<header><h1>🧬 數量遺傳學與 G 矩陣</h1><p class="sub">Quantitative Genetics — 多變量育種者方程 Δz̄ = Gβ（教學模型）</p>
+<p>三個性狀（範例：體型、產卵數、壽命，皆已標準化）的加性遺傳變異–共變異矩陣 <code>G</code> 決定演化能走多快、往哪走：
+選擇梯度 <code>β</code> 指向適應度上升最陡方向，但實際反應 <code>Δz̄=Gβ</code> 會被遺傳相關拉偏——
+這就是遺傳限制（genetic constraint）。<code>g<sub>max</sub></code>（G 最大特徵向量）是阻力最小的演化「遺傳管線」。</p></header>
+<main>
+<section class="card"><h2>G 矩陣（可編輯）</h2>
+<label>遺傳變異 G₁₁ <span class="val" id="vg1"></span></label><input id="g1" type="range" min="0.02" max="2" step="0.02" value="1">
+<label>遺傳變異 G₂₂ <span class="val" id="vg2"></span></label><input id="g2" type="range" min="0.02" max="2" step="0.02" value="0.8">
+<label>遺傳變異 G₃₃ <span class="val" id="vg3"></span></label><input id="g3" type="range" min="0.02" max="2" step="0.02" value="0.6">
+<label>遺傳相關 r₁₂ <span class="val" id="vr12"></span></label><input id="r12" type="range" min="-0.95" max="0.95" step="0.05" value="0.7">
+<label>遺傳相關 r₁₃ <span class="val" id="vr13"></span></label><input id="r13" type="range" min="-0.95" max="0.95" step="0.05" value="-0.3">
+<label>遺傳相關 r₂₃ <span class="val" id="vr23"></span></label><input id="r23" type="range" min="-0.95" max="0.95" step="0.05" value="-0.2">
+<h2>選擇梯度 β</h2>
+<label>β₁ <span class="val" id="vb1"></span></label><input id="b1" type="range" min="-1" max="1" step="0.05" value="0.6">
+<label>β₂ <span class="val" id="vb2"></span></label><input id="b2" type="range" min="-1" max="1" step="0.05" value="-0.4">
+<label>β₃ <span class="val" id="vb3"></span></label><input id="b3" type="range" min="-1" max="1" step="0.05" value="0.2">
+<label>世代數 <span class="val" id="vgen"></span></label><input id="gen" type="range" min="5" max="100" step="5" value="40">
+<div><button data-preset="iso">等向 G</button><button data-preset="corr" class="alt">強相關</button>
+<button data-preset="trade" class="alt">權衡（負相關）</button><button data-preset="singular" class="alt">近奇異</button></div>
+<p id="psd"></p></section>
+<section>
+<div class="card"><h2>反應 Δz̄ = Gβ</h2><div id="out"></div></div>
+<div class="grid">
+<div class="card"><h2>性狀 1–2 平面：G 橢圓與方向</h2><canvas id="plane" width="460" height="380"></canvas>
+<p>紫橢圓＝G₁₂ 子矩陣的遺傳變異橢圓；<span style="color:#ffd479">黃＝β</span>、<span style="color:#52e88a">綠＝Δz̄</span>、藍＝g<sub>max</sub> 投影。兩箭頭夾角即限制強度。</p></div>
+<div class="card"><h2>特徵值譜</h2><canvas id="eig" width="460" height="220"></canvas>
+<h2>反應軌跡（性狀 1–2）</h2><canvas id="traj" width="460" height="260"></canvas>
+<p>實線：恆定 β 下逐代累積（直線）；虛線：朝最適值 θ=(2,−1.5) 的穩定選擇 β<sub>t</sub>=−0.25(z−θ)（示意），路徑被 G 彎折。</p></div>
+</div></section></main>
+<footer>免責聲明：本頁為非營利教育用途之教學模型，性狀與參數為範例／示意值；真實 G 矩陣會隨選擇、漂變與環境改變（本頁假設恆定），不構成育種或醫療建議。所有計算皆在本機瀏覽器進行。</footer>
+<script>
+"use strict";
+function buildG(v,r){ // v=[g11,g22,g33], r=[r12,r13,r23]
+  var c12=r[0]*Math.sqrt(v[0]*v[1]),c13=r[1]*Math.sqrt(v[0]*v[2]),c23=r[2]*Math.sqrt(v[1]*v[2]);
+  return[[v[0],c12,c13],[c12,v[1],c23],[c13,c23,v[2]]];}
+function matVec(G,x){return G.map(function(row){return row[0]*x[0]+row[1]*x[1]+row[2]*x[2];});}
+function dot(a,b){return a[0]*b[0]+a[1]*b[1]+a[2]*b[2];}
+function norm(a){return Math.sqrt(dot(a,a));}
+function det3(G){return G[0][0]*(G[1][1]*G[2][2]-G[1][2]*G[2][1])
+  -G[0][1]*(G[1][0]*G[2][2]-G[1][2]*G[2][0])+G[0][2]*(G[1][0]*G[2][1]-G[1][1]*G[2][0]);}
+function inv3(G){var d=det3(G);if(Math.abs(d)<1e-14)return null;
+  var a=G[0][0],b=G[0][1],c=G[0][2],e=G[1][0],f=G[1][1],g=G[1][2],h=G[2][0],i=G[2][1],j=G[2][2];
+  return[[(f*j-g*i)/d,(c*i-b*j)/d,(b*g-c*f)/d],
+         [(g*h-e*j)/d,(a*j-c*h)/d,(c*e-a*g)/d],
+         [(e*i-f*h)/d,(b*h-a*i)/d,(a*f-b*e)/d]];}
+function jacobiEigen(Gin){ // symmetric 3x3, cyclic Jacobi rotations
+  var A=Gin.map(function(r){return r.slice();});
+  var V=[[1,0,0],[0,1,0],[0,0,1]];
+  for(var sweep=0;sweep<100;sweep++){
+    var off=Math.sqrt(A[0][1]*A[0][1]+A[0][2]*A[0][2]+A[1][2]*A[1][2]);
+    if(off<1e-14)break;
+    [[0,1],[0,2],[1,2]].forEach(function(pq){
+      var p=pq[0],q=pq[1];
+      if(Math.abs(A[p][q])<1e-15)return;
+      var theta=0.5*Math.atan2(2*A[p][q],A[p][p]-A[q][q]);
+      var c=Math.cos(theta),s=Math.sin(theta);
+      for(var k=0;k<3;k++){var akp=A[k][p],akq=A[k][q];A[k][p]=c*akp+s*akq;A[k][q]=-s*akp+c*akq;}
+      for(var k2=0;k2<3;k2++){var apk=A[p][k2],aqk=A[q][k2];A[p][k2]=c*apk+s*aqk;A[q][k2]=-s*apk+c*aqk;}
+      for(var k3=0;k3<3;k3++){var vkp=V[k3][p],vkq=V[k3][q];V[k3][p]=c*vkp+s*vkq;V[k3][q]=-s*vkp+c*vkq;}
+    });}
+  var pairs=[0,1,2].map(function(i){return{value:A[i][i],vector:[V[0][i],V[1][i],V[2][i]]};});
+  pairs.sort(function(a,b){return b.value-a.value;});
+  return{values:pairs.map(function(p){return p.value;}),
+         vectors:pairs.map(function(p){return p.vector;})};}
+function breederResponse(G,beta){return matVec(G,beta);}
+function angleBetween(a,b){var d=norm(a)*norm(b);if(d===0)return NaN;
+  return Math.acos(Math.max(-1,Math.min(1,dot(a,b)/d)))*180/Math.PI;}
+function evolvability(G,beta){var n=norm(beta);if(n===0)return NaN;
+  var u=beta.map(function(x){return x/n;});return dot(u,matVec(G,u));} // e(beta-hat)
+function conditionalEvolvability(G,beta){var Gi=inv3(G),n=norm(beta);
+  if(!Gi||n===0)return NaN;var u=beta.map(function(x){return x/n;});
+  var d=dot(u,matVec(Gi,u));return d>0?1/d:NaN;}
+function respondability(G,beta){var n=norm(beta);if(n===0)return NaN;
+  var u=beta.map(function(x){return x/n;});return norm(matVec(G,u));}
+function isPSD(G){return jacobiEigen(G).values.every(function(v){return v>=-1e-10;});}
+function trajectory(G,beta,gens){var z=[0,0,0],out=[[0,0,0]],dz=breederResponse(G,beta);
+  for(var i=0;i<gens;i++){z=z.map(function(v,k){return v+dz[k];});out.push(z.slice());}return out;}
+function optimumTrajectory(G,theta,gens,kappa){
+  kappa=kappa||0.25;var z=[0,0,0],out=[[0,0,0]];
+  for(var i=0;i<gens;i++){var beta=z.map(function(v,j){return -kappa*(v-(theta[j]||0));});
+    var dz=matVec(G,beta);z=z.map(function(v,j){return v+dz[j];});out.push(z.slice());}
+  return out;}
+
+var state={G:null,beta:[0.6,-0.4,0.2],gens:40};
+function $(id){return document.getElementById(id);}
+function ctx(id){var c=$(id);if(!c||!c.getContext)return null;try{return c.getContext("2d");}catch(e){return null;}}
+var PRESETS={iso:{v:[1,1,1],r:[0,0,0]},corr:{v:[1,0.8,0.6],r:[0.85,0.6,0.55]},
+ trade:{v:[1,1,0.7],r:[-0.8,-0.4,0.3]},singular:{v:[1,1,1],r:[0.95,0.9,0.9]}};
+function readUI(){
+  var v=[+$("g1").value,+$("g2").value,+$("g3").value];
+  var r=[+$("r12").value,+$("r13").value,+$("r23").value];
+  state.beta=[+$("b1").value,+$("b2").value,+$("b3").value];
+  state.gens=+$("gen").value;state.G=buildG(v,r);state.v=v;state.r=r;
+  ["g1","g2","g3","r12","r13","r23","b1","b2","b3"].forEach(function(id){
+    $("v"+id).textContent=(+$(id).value).toFixed(2);});
+  $("vgen").textContent=state.gens;}
+function fmt(x){return (x>=0?" ":"")+x.toFixed(3);}
+function drawPlane(eig,dz){var c=ctx("plane");if(!c)return;var W=460,H=380,cx=W/2,cy=H/2,sc=110;
+  c.clearRect(0,0,W,H);c.strokeStyle="#3a2d75";
+  c.beginPath();c.moveTo(0,cy);c.lineTo(W,cy);c.moveTo(cx,0);c.lineTo(cx,H);c.stroke();
+  // ellipse from 2x2 submatrix eigen (analytic)
+  var a=state.G[0][0],b=state.G[0][1],d=state.G[1][1];
+  var tr=a+d,disc=Math.sqrt(Math.max(0,(a-d)*(a-d)/4+b*b));
+  var l1=tr/2+disc,l2=Math.max(0,tr/2-disc),ang=0.5*Math.atan2(2*b,a-d);
+  c.strokeStyle="#a78bff";c.lineWidth=2.5;c.beginPath();
+  for(var i=0;i<=80;i++){var t=i/80*2*Math.PI;
+    var ex=Math.sqrt(l1)*Math.cos(t),ey=Math.sqrt(l2)*Math.sin(t);
+    var px=cx+sc*(ex*Math.cos(ang)-ey*Math.sin(ang)),py=cy-sc*(ex*Math.sin(ang)+ey*Math.cos(ang));
+    i?c.lineTo(px,py):c.moveTo(px,py);}c.stroke();c.lineWidth=1;
+  function arrow(v,color,label){var n=Math.hypot(v[0],v[1]);if(n<1e-9)return;
+    var px=cx+sc*v[0],py=cy-sc*v[1];c.strokeStyle=color;c.fillStyle=color;c.lineWidth=3;
+    c.beginPath();c.moveTo(cx,cy);c.lineTo(px,py);c.stroke();c.lineWidth=1;
+    c.beginPath();c.arc(px,py,5,0,7);c.fill();c.font="bold 15px sans-serif";c.fillText(label,px+8,py-6);}
+  var gm=eig.vectors[0];arrow([gm[0],gm[1]],"#6ab8ff","g_max");
+  arrow(state.beta,"#ffd479","β");arrow(dz,"#52e88a","Δz̄");
+  c.fillStyle="#cfc4ff";c.font="13px sans-serif";c.fillText("性狀 1 →",W-70,cy-8);c.fillText("性狀 2 ↑",cx+8,18);}
+function drawEig(eig){var c=ctx("eig");if(!c)return;var W=460,H=220;c.clearRect(0,0,W,H);
+  var mx=Math.max.apply(null,eig.values.concat([0.1]));
+  eig.values.forEach(function(v,i){var h=Math.max(2,Math.abs(v)/mx*(H-60));
+    c.fillStyle=v<0?"#e86a6a":"#7a5cff";c.fillRect(60+i*130,H-30-h,80,h);
+    c.fillStyle="#ece9ff";c.font="14px sans-serif";
+    c.fillText("λ"+(i+1)+"="+v.toFixed(3),55+i*130,H-10);});}
+function drawTraj(){var c=ctx("traj");if(!c)return;var W=460,H=260;c.clearRect(0,0,W,H);
+  var t1=trajectory(state.G,state.beta,state.gens);
+  var t2=optimumTrajectory(state.G,[2,-1.5,0],state.gens,0.25);
+  var pts=t1.concat(t2),mnx=0,mxx=0,mny=0,mxy=0;
+  pts.forEach(function(p){mnx=Math.min(mnx,p[0]);mxx=Math.max(mxx,p[0]);mny=Math.min(mny,p[1]);mxy=Math.max(mxy,p[1]);});
+  var pad=0.3;mnx-=pad;mxx+=pad;mny-=pad;mxy+=pad;
+  var X=function(v){return 30+(v-mnx)/(mxx-mnx)*(W-60);},Y=function(v){return H-25-(v-mny)/(mxy-mny)*(H-50);};
+  c.strokeStyle="#3a2d75";c.beginPath();c.moveTo(X(0),0);c.lineTo(X(0),H);c.moveTo(0,Y(0));c.lineTo(W,Y(0));c.stroke();
+  function line(t,color,dash){c.strokeStyle=color;c.lineWidth=2.5;c.setLineDash(dash||[]);c.beginPath();
+    t.forEach(function(p,i){i?c.lineTo(X(p[0]),Y(p[1])):c.moveTo(X(p[0]),Y(p[1]));});c.stroke();c.setLineDash([]);c.lineWidth=1;}
+  line(t1,"#52e88a");line(t2,"#ffd479",[6,4]);
+  c.fillStyle="#ffd479";c.beginPath();c.arc(X(2),Y(-1.5),5,0,7);c.fill();
+  c.fillText("θ 最適值",X(2)+8,Y(-1.5));c.fillStyle="#cfc4ff";c.font="13px sans-serif";
+  c.fillText("性狀 1 →",W-70,H-6);c.fillText("性狀 2 ↑",6,16);}
+function render(){readUI();var G=state.G,beta=state.beta,dz=breederResponse(G,beta);
+  var eig=jacobiEigen(G),psd=isPSD(G);
+  $("psd").innerHTML=psd?"✅ G 為半正定（合法的共變異矩陣）":
+    "<span class='warn'>⚠️ G 非半正定：此組相關係數不可能同時成立（特徵值出現負值），結果僅供對照。</span>";
+  var rows=G.map(function(row,i){return "<tr><td>G"+(i+1)+"·</td>"+row.map(function(v){return "<td>"+fmt(v)+"</td>";}).join("")+"</tr>";}).join("");
+  $("out").innerHTML="<table>"+rows+"</table>"+
+   "<p>β = ("+beta.map(fmt).join(", ")+")<br>Δz̄ = Gβ = <span class='big'>("+dz.map(fmt).join(", ")+")</span>／世代<br>"+
+   "β 與 Δz̄ 夾角 = <b>"+angleBetween(beta,dz).toFixed(1)+"°</b>（0°＝無偏折）<br>"+
+   "可演化性 e(β̂)=β̂ᵀGβ̂ = "+evolvability(G,beta).toFixed(4)+
+   "；條件可演化性 c = "+conditionalEvolvability(G,beta).toFixed(4)+
+   "；自主性 c/e = "+(conditionalEvolvability(G,beta)/evolvability(G,beta)).toFixed(3)+"<br>"+
+   "反應性 |Gβ̂| = "+respondability(G,beta).toFixed(4)+"<br>"+
+   "特徵值 λ = "+eig.values.map(function(v){return v.toFixed(3);}).join(", ")+
+   "（g<sub>max</sub> 佔總遺傳變異 "+(100*eig.values[0]/(eig.values[0]+eig.values[1]+eig.values[2])).toFixed(1)+"%）<br>"+
+   "g<sub>max</sub> = ("+eig.vectors[0].map(fmt).join(", ")+")</p>";
+  drawPlane(eig,dz);drawEig(eig);drawTraj();}
+["g1","g2","g3","r12","r13","r23","b1","b2","b3","gen"].forEach(function(id){
+  $(id).addEventListener("input",render);});
+document.querySelectorAll("[data-preset]").forEach(function(btn){
+  btn.addEventListener("click",function(){var p=PRESETS[btn.getAttribute("data-preset")];
+    $("g1").value=p.v[0];$("g2").value=p.v[1];$("g3").value=p.v[2];
+    $("r12").value=p.r[0];$("r13").value=p.r[1];$("r23").value=p.r[2];render();});});
+window.__app={buildG:buildG,matVec:matVec,det3:det3,inv3:inv3,jacobiEigen:jacobiEigen,
+ breederResponse:breederResponse,angleBetween:angleBetween,evolvability:evolvability,
+ conditionalEvolvability:conditionalEvolvability,respondability:respondability,isPSD:isPSD,
+ trajectory:trajectory,optimumTrajectory:optimumTrajectory,state:state,render:render,PRESETS:PRESETS};
+render();
+</script></body></html>
